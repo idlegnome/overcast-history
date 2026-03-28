@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Overcast History</title>
+<style>
+/* ============================================================
+   CUSTOMIZATION
+   Change these variables to restyle the page.
+   ============================================================ */
+:root {
+  --font:        Georgia, "Times New Roman", serif; /* body font        */
+  --font-ui:     system-ui, sans-serif;             /* labels & numbers */
+  --accent:      #cc0000;   /* hover color, links, active states         */
+  --ink:         #222;      /* headings, borders, active tab             */
+  --muted:       #888;      /* secondary text, dates, durations          */
+  --rule:        #eee;      /* table row borders, card borders           */
+  --bg:          #fff;      /* page background                           */
+  --bg-alt:      #fafafa;   /* alternating table rows                    */
+  --bg-hover:    #fdf0f0;   /* table row hover                           */
+  --base-size:   13px;      /* root font size                            */
+}
+/* ============================================================ */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--base-size);
+  line-height: 1.6;
+}
+
+/* ── Upload screen ── */
+#upload-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.upload-inner { max-width: 500px; width: 100%; }
+
+.upload-inner h1 {
+  font-size: 1.6rem;
+  font-weight: normal;
+  letter-spacing: -0.02em;
+  margin-bottom: 6px;
+}
+
+.upload-subtitle {
+  color: var(--muted);
+  font-size: 0.88rem;
+  margin-bottom: 28px;
+}
+
+.steps {
+  list-style: none;
+  counter-reset: steps;
+  margin-bottom: 28px;
+}
+
+.steps li {
+  counter-increment: steps;
+  position: relative;
+  padding: 10px 0 10px 38px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.steps li:first-child { border-top: 1px solid var(--rule); }
+
+.steps li::before {
+  content: counter(steps);
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 22px;
+  height: 22px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: var(--font-ui);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.steps a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px dotted var(--accent);
+}
+
+.drop-zone {
+  border: 2px dashed var(--rule);
+  padding: 36px 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.drop-icon {
+  font-size: 2rem;
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+
+.drop-label {
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.btn-browse {
+  display: inline-block;
+  padding: 8px 22px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.82rem;
+  font-family: inherit;
+  border: none;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+}
+
+.btn-browse:hover { background: var(--accent); }
+#file-input { display: none; }
+
+/* ── Dashboard ── */
+#dashboard-screen {
+  display: none;
+  padding: 32px 20px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.dash-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 12px;
+  margin-bottom: 28px;
+}
+
+.dash-header h1 {
+  font-size: 1.5rem;
+  font-weight: normal;
+  letter-spacing: -0.02em;
+}
+
+.btn-reload {
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: var(--font-ui);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 0;
+}
+
+.btn-reload:hover { color: var(--accent); }
+
+/* Stats bar */
+.stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-bottom: 36px;
+  border: 1px solid var(--rule);
+}
+
+.stat {
+  flex: 1;
+  min-width: 120px;
+  padding: 18px 20px;
+  border-right: 1px solid var(--rule);
+}
+
+.stat:last-child { border-right: none; }
+
+.stat-value {
+  display: block;
+  font-size: 1.9rem;
+  font-weight: normal;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  font-family: var(--font-ui);
+}
+
+/* Section heading */
+.section-head {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 14px;
+  font-family: var(--font-ui);
+}
+
+/* Shows grid */
+.shows-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-bottom: 36px;
+}
+
+.show-card {
+  border: 1px solid var(--rule);
+  padding: 14px;
+  cursor: pointer;
+  transition: border-color 0.12s;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.show-card:hover { border-color: var(--muted); }
+.show-card.selected { border-color: var(--ink); background: var(--bg-alt); }
+
+.show-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--bg);
+  font-family: var(--font-ui);
+  flex-shrink: 0;
+}
+
+.show-name {
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+.show-meta {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-family: var(--font-ui);
+}
+
+/* Controls */
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.controls input[type=text] {
+  flex: 1;
+  min-width: 200px;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  font-size: 0.82rem;
+  font-family: inherit;
+  outline: none;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.controls input:focus { border-color: var(--ink); }
+
+.year-nav { display: flex; flex-shrink: 0; }
+
+.year-nav button {
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  border-right: none;
+  background: var(--bg);
+  cursor: pointer;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.year-nav button:last-child { border-right: 1px solid var(--rule); }
+.year-nav button:hover { color: var(--accent); border-color: var(--accent); position: relative; z-index: 1; }
+.year-nav button.yn-active { background: var(--ink); color: var(--bg); border-color: var(--ink); position: relative; z-index: 1; }
+
+.btn-clear {
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-family: inherit;
+  color: var(--muted);
+}
+
+.btn-clear:hover { color: var(--accent); border-color: var(--accent); }
+
+.entry-stats {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-family: var(--font-ui);
+  margin-bottom: 10px;
+}
+
+/* Table */
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+thead th {
+  background: var(--bg);
+  color: var(--ink);
+  padding: 8px 10px;
+  text-align: left;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 2px solid var(--ink);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 700;
+}
+
+thead th:hover { color: var(--accent); }
+thead th.sort-asc::after  { content: " ▲"; font-size: 0.6em; }
+thead th.sort-desc::after { content: " ▼"; font-size: 0.6em; }
+
+tbody tr { border-bottom: 1px solid var(--rule); }
+tbody tr:nth-child(even) { background: var(--bg-alt); }
+tbody tr:hover { background: var(--bg-hover); }
+
+td { padding: 7px 10px; vertical-align: middle; }
+
+.td-show-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ep-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--bg);
+  flex-shrink: 0;
+  font-family: var(--font-ui);
+}
+
+.show-link {
+  cursor: pointer;
+  border-bottom: 1px dotted transparent;
+}
+
+.show-link:hover {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+td a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dotted var(--muted);
+}
+
+td a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+.td-date { white-space: nowrap; color: var(--muted); font-family: var(--font-ui); font-size: 0.78rem; }
+.td-dur  { white-space: nowrap; color: var(--muted); font-family: var(--font-ui); font-size: 0.78rem; }
+
+/* Error */
+.upload-error {
+  margin-top: 14px;
+  font-size: 0.82rem;
+  color: var(--accent);
+  text-align: center;
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .stats-bar { flex-direction: column; }
+  .stat { border-right: none; border-bottom: 1px solid var(--rule); }
+  .stat:last-child { border-bottom: none; }
+  .shows-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+}
+</style>
+</head>
+<body>
+
+<!-- Upload screen -->
+<div id="upload-screen">
+  <div class="upload-inner">
+    <h1>Overcast History</h1>
+    <p class="upload-subtitle">Visualize your podcast listening history.</p>
+    <ol class="steps">
+      <li>Go to <a href="https://overcast.fm/account" target="_blank">overcast.fm/account</a> and sign in</li>
+      <li>Scroll to <strong>Export</strong> and click <strong>All data (OPML)</strong></li>
+      <li>Drop the downloaded file below</li>
+    </ol>
+    <div class="drop-zone" id="drop-zone">
+      <div class="drop-icon">◈</div>
+      <p class="drop-label">Drag your OPML file here</p>
+      <button class="btn-browse" onclick="document.getElementById('file-input').click()">Browse for file</button>
+      <input type="file" id="file-input" accept=".opml,.xml">
+    </div>
+    <div class="upload-error" id="upload-error"></div>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div id="dashboard-screen">
+  <div class="dash-header">
+    <h1>Overcast History</h1>
+    <button class="btn-reload" onclick="resetToUpload()">Load new file</button>
+  </div>
+
+  <div class="stats-bar" id="stats-bar"></div>
+
+  <div class="section-head">Top Shows</div>
+  <div class="shows-grid" id="shows-grid"></div>
+
+  <div class="section-head">Episodes</div>
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search episodes or shows…" autocomplete="off" spellcheck="false">
+    <div class="year-nav" id="year-nav"></div>
+    <button class="btn-clear" id="btn-clear">Clear</button>
+  </div>
+  <div class="entry-stats" id="entry-stats"></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th id="th-date"     onclick="sortBy('date')">Date</th>
+          <th id="th-show"     onclick="sortBy('show')">Show</th>
+          <th id="th-title"    onclick="sortBy('title')">Episode</th>
+          <th id="th-duration" onclick="sortBy('duration')">Duration</th>
+        </tr>
+      </thead>
+      <tbody id="ep-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────
+let allEpisodes    = [];
+let filteredEps    = [];
+let sortCol        = 'date';
+let sortDir        = 'desc';
+let activeYear     = 'all';
+let activeShow     = null;
+
+// ── Utilities ──────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showColor(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = name.charCodeAt(i) + ((h << 5) - h);
+  return `hsl(${Math.abs(h) % 360},38%,48%)`;
+}
+
+function initial(name) {
+  return (name.trim()[0] || '?').toUpperCase();
+}
+
+function fmtDuration(secs) {
+  if (!secs || secs <= 0) return '';
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60);
+  return h ? `${h}h ${m}m` : `${m}m`;
+}
+
+function totalHours(eps) {
+  return Math.round(eps.reduce((s, e) => s + (e.duration || 0), 0) / 3600);
+}
+
+// ── OPML parsing ───────────────────────────────────────────────────────
+function parseOPML(text) {
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if (doc.querySelector('parsererror')) throw new Error('Could not parse the file. Make sure you exported the OPML from overcast.fm/account.');
+
+  const eps = [];
+  doc.querySelectorAll('outline[type="rss"]').forEach(feed => {
+    const show = (feed.getAttribute('text') || feed.getAttribute('title') || 'Unknown').trim();
+    feed.querySelectorAll('outline[type="podcast-episode"]').forEach(ep => {
+      if (ep.getAttribute('played') !== '1') return;
+      const ds = ep.getAttribute('userUpdatedDate') || '';
+      if (!ds) return;
+      const date = new Date(ds);
+      if (isNaN(date)) return;
+      const dur = parseInt(ep.getAttribute('duration') || '0', 10);
+      eps.push({
+        date,
+        dateStr:    date.toISOString().slice(0, 10),
+        year:       date.getFullYear(),
+        show,
+        title:      (ep.getAttribute('title') || '').trim(),
+        overcastUrl: ep.getAttribute('overcastUrl') || '',
+        duration:   isNaN(dur) ? 0 : dur,
+      });
+    });
+  });
+
+  if (eps.length === 0) throw new Error('No played episodes found. Make sure you downloaded the extended OPML from overcast.fm/account.');
+  eps.sort((a, b) => b.date - a.date);
+  return eps;
+}
+
+// ── File handling ──────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) readFile(fileInput.files[0]); });
+
+function readFile(file) {
+  const errEl = document.getElementById('upload-error');
+  errEl.style.display = 'none';
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      allEpisodes = parseOPML(e.target.result);
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.style.display = 'block';
+      return;
+    }
+    activeYear = 'all';
+    activeShow = null;
+    document.getElementById('search').value = '';
+    document.getElementById('upload-screen').style.display    = 'none';
+    document.getElementById('dashboard-screen').style.display = 'block';
+    buildDashboard();
+  };
+  reader.readAsText(file);
+}
+
+function resetToUpload() {
+  document.getElementById('upload-screen').style.display    = 'flex';
+  document.getElementById('dashboard-screen').style.display = 'none';
+  fileInput.value = '';
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────
+function buildDashboard() {
+  renderStats();
+  renderShows();
+  renderYearNav();
+  applyFilters();
+}
+
+function renderStats() {
+  const shows    = new Set(allEpisodes.map(e => e.show)).size;
+  const hours    = totalHours(allEpisodes);
+  const earliest = allEpisodes[allEpisodes.length - 1]?.dateStr?.slice(0,4) || '';
+  const latest   = allEpisodes[0]?.dateStr?.slice(0,4) || '';
+  const range    = earliest === latest ? earliest : `${earliest}–${latest}`;
+
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat">
+      <span class="stat-value">${allEpisodes.length.toLocaleString()}</span>
+      <span class="stat-label">Episodes played</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">${shows.toLocaleString()}</span>
+      <span class="stat-label">Shows</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">${hours.toLocaleString()}</span>
+      <span class="stat-label">Hours listened</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" style="font-size:1.4rem;letter-spacing:-0.02em">${range}</span>
+      <span class="stat-label">Listening history</span>
+    </div>`;
+}
+
+function renderShows() {
+  const map = {};
+  allEpisodes.forEach(ep => {
+    if (!map[ep.show]) map[ep.show] = { count: 0, secs: 0 };
+    map[ep.show].count++;
+    map[ep.show].secs += ep.duration || 0;
+  });
+
+  const top = Object.entries(map).sort((a, b) => b[1].count - a[1].count).slice(0, 24);
+
+  document.getElementById('shows-grid').innerHTML = top.map(([name, data]) => {
+    const color = showColor(name);
+    const hrs   = Math.round(data.secs / 3600);
+    const meta  = hrs ? `${data.count.toLocaleString()} eps · ${hrs.toLocaleString()}h` : `${data.count.toLocaleString()} eps`;
+    return `<div class="show-card" data-show="${esc(name)}">
+      <div class="show-avatar" style="background:${color}">${initial(name)}</div>
+      <div class="show-name">${esc(name)}</div>
+      <div class="show-meta">${meta}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('shows-grid').addEventListener('click', e => {
+    const card = e.target.closest('.show-card');
+    if (!card) return;
+    const name = card.dataset.show;
+    activeShow = activeShow === name ? null : name;
+    document.querySelectorAll('.show-card').forEach(c =>
+      c.classList.toggle('selected', c.dataset.show === activeShow)
+    );
+    applyFilters();
+  });
+}
+
+function renderYearNav() {
+  const years = [...new Set(allEpisodes.map(e => e.year))].sort((a, b) => b - a);
+  document.getElementById('year-nav').innerHTML =
+    `<button data-year="all" class="yn-active">All</button>` +
+    years.map(y => `<button data-year="${y}">${y}</button>`).join('');
+
+  document.getElementById('year-nav').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-year]');
+    if (!btn) return;
+    activeYear = btn.dataset.year === 'all' ? 'all' : parseInt(btn.dataset.year, 10);
+    document.querySelectorAll('#year-nav button').forEach(b =>
+      b.classList.toggle('yn-active', b.dataset.year == activeYear || (b.dataset.year === 'all' && activeYear === 'all'))
+    );
+    applyFilters();
+  });
+}
+
+// ── Filters + sort ─────────────────────────────────────────────────────
+document.getElementById('search').addEventListener('input', applyFilters);
+
+document.getElementById('btn-clear').addEventListener('click', () => {
+  document.getElementById('search').value = '';
+  activeYear = 'all';
+  activeShow = null;
+  document.querySelectorAll('.show-card').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('#year-nav button').forEach(b =>
+    b.classList.toggle('yn-active', b.dataset.year === 'all')
+  );
+  applyFilters();
+});
+
+function applyFilters() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  filteredEps = allEpisodes.filter(ep => {
+    if (activeYear !== 'all' && ep.year !== activeYear) return false;
+    if (activeShow && ep.show !== activeShow) return false;
+    if (q && !(ep.show + ' ' + ep.title).toLowerCase().includes(q)) return false;
+    return true;
+  });
+  doSort();
+  renderTable();
+}
+
+function sortBy(col) {
+  sortDir = sortCol === col ? (sortDir === 'asc' ? 'desc' : 'asc') : (col === 'date' ? 'desc' : 'asc');
+  sortCol = col;
+  doSort();
+  renderTable();
+}
+
+function doSort() {
+  filteredEps.sort((a, b) => {
+    let va, vb;
+    if      (sortCol === 'date')     { va = a.date;               vb = b.date; }
+    else if (sortCol === 'show')     { va = a.show.toLowerCase();  vb = b.show.toLowerCase(); }
+    else if (sortCol === 'title')    { va = a.title.toLowerCase(); vb = b.title.toLowerCase(); }
+    else if (sortCol === 'duration') { va = a.duration;            vb = b.duration; }
+    if (va < vb) return sortDir === 'asc' ? -1 :  1;
+    if (va > vb) return sortDir === 'asc' ?  1 : -1;
+    return 0;
+  });
+
+  ['date','show','title','duration'].forEach(col => {
+    const th = document.getElementById('th-' + col);
+    th.className = sortCol === col ? 'sort-' + sortDir : '';
+  });
+}
+
+function renderTable() {
+  const hrs    = totalHours(filteredEps);
+  const hrsStr = hrs ? ` · ${hrs.toLocaleString()}h` : '';
+  document.getElementById('entry-stats').textContent =
+    `${filteredEps.length.toLocaleString()} episode${filteredEps.length !== 1 ? 's' : ''}${hrsStr}`;
+
+  document.getElementById('ep-tbody').innerHTML = filteredEps.map(ep => {
+    const color   = showColor(ep.show);
+    const init    = initial(ep.show);
+    const dur     = fmtDuration(ep.duration);
+    const titleEl = ep.overcastUrl
+      ? `<a href="${esc(ep.overcastUrl)}" target="_blank" rel="noopener">${esc(ep.title)}</a>`
+      : esc(ep.title);
+    return `<tr>
+      <td class="td-date">${ep.dateStr}</td>
+      <td>
+        <div class="td-show-wrap">
+          <div class="ep-avatar" style="background:${color}">${init}</div>
+          <span class="show-link" data-show="${esc(ep.show)}">${esc(ep.show)}</span>
+        </div>
+      </td>
+      <td>${titleEl}</td>
+      <td class="td-dur">${dur}</td>
+    </tr>`;
+  }).join('');
+
+  // Show filter via table clicks
+  document.getElementById('ep-tbody').addEventListener('click', e => {
+    const span = e.target.closest('.show-link');
+    if (!span) return;
+    const name = span.dataset.show;
+    activeShow = activeShow === name ? null : name;
+    document.querySelectorAll('.show-card').forEach(c =>
+      c.classList.toggle('selected', c.dataset.show === activeShow)
+    );
+    applyFilters();
+  }, { once: true });
+}
+</script>
+</body>
+</html>
