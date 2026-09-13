@@ -565,6 +565,16 @@ dropZone.addEventListener('drop', e => {
 });
 fileInput.addEventListener('change', () => { if (fileInput.files[0]) readFile(fileInput.files[0]); });
 
+// Show filter via table clicks. Attached once here (like the shows-grid and
+// year-nav listeners) rather than inside renderTable(), because renderTable()
+// rebuilds #ep-tbody's rows on every search/sort/filter: re-attaching there
+// would pile up a fresh listener on every keystroke.
+document.getElementById('ep-tbody').addEventListener('click', e => {
+  const span = e.target.closest('.show-link');
+  if (!span) return;
+  selectShow(span.dataset.show);
+});
+
 function readFile(file) {
   const errEl = document.getElementById('upload-error');
   errEl.style.display = 'none';
@@ -627,6 +637,14 @@ function renderStats() {
     </div>`;
 }
 
+function selectShow(name) {
+  activeShow = activeShow === name ? null : name;
+  document.querySelectorAll('.show-card').forEach(c =>
+    c.classList.toggle('selected', c.dataset.show === activeShow)
+  );
+  applyFilters();
+}
+
 function renderShows() {
   const map = {};
   allEpisodes.forEach(ep => {
@@ -651,12 +669,7 @@ function renderShows() {
   document.getElementById('shows-grid').addEventListener('click', e => {
     const card = e.target.closest('.show-card');
     if (!card) return;
-    const name = card.dataset.show;
-    activeShow = activeShow === name ? null : name;
-    document.querySelectorAll('.show-card').forEach(c =>
-      c.classList.toggle('selected', c.dataset.show === activeShow)
-    );
-    applyFilters();
+    selectShow(card.dataset.show);
   });
 }
 
@@ -753,18 +766,6 @@ function renderTable() {
       <td class="td-dur">${dur}</td>
     </tr>`;
   }).join('');
-
-  // Show filter via table clicks
-  document.getElementById('ep-tbody').addEventListener('click', e => {
-    const span = e.target.closest('.show-link');
-    if (!span) return;
-    const name = span.dataset.show;
-    activeShow = activeShow === name ? null : name;
-    document.querySelectorAll('.show-card').forEach(c =>
-      c.classList.toggle('selected', c.dataset.show === activeShow)
-    );
-    applyFilters();
-  }, { once: true });
 }
 </script>
 </body>
